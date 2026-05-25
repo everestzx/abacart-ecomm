@@ -285,7 +285,7 @@
                             </div>
                             <div class="col-md-5 ps-md-4">
                                 <div class="ac-label-tiny">Payment Method</div>
-                                <p class="ac-data-text fw-bold" style="color: #111;">Choose below before placing your order</p>
+                                <p class="ac-data-text fw-bold" style="color: #111;" id="selectedPaymentMethodText">Choose below before placing your order</p>
                                 <div class="ac-label-tiny mt-4">Notes</div>
                                 <p class="ac-data-text" style="font-style: italic; color: #718096;">"{{ $note ?? 'No special instructions.' }}"</p>
                             </div>
@@ -381,7 +381,7 @@
                                 <label for="payment_greenpay" class="payment-card">
                                     <span class="payment-icon"><i class="fa fa-credit-card"></i></span>
                                     <span>
-                                        <span class="payment-card-title">GreenPay Manual Payment</span>
+                                        <span class="payment-card-title">GreenPay Manual</span>
                                         <span class="payment-card-text">Choose saved GreenPay info or add a new one.</span>
                                     </span>
                                 </label>
@@ -395,11 +395,19 @@
 
                             <select form="placeOrderForm" name="greenpay_account_id" id="greenpayAccountSelect">
                                 @foreach($greenpayAccounts as $account)
-                                    <option value="{{ $account->id }}" {{ old('greenpay_account_id') == $account->id ? 'selected' : '' }}>
-                                        {{ $account->fullname }} - {{ $account->mobile_number }} - {{ $account->email }}
+                                    <option value="{{ $account->id }}" 
+                                        data-fullname="{{ $account->fullname }}"
+                                        data-mobile="{{ $account->mobile_number }}"
+                                        data-email="{{ $account->email }}"
+                                        {{ old('greenpay_account_id') == $account->id ? 'selected' : '' }}>
+                                        Saved Account: {{ $account->fullname }} ({{ $account->mobile_number }})
                                     </option>
                                 @endforeach
-                                <option value="new" {{ old('greenpay_account_id', $greenpayAccounts->isEmpty() ? 'new' : '') === 'new' ? 'selected' : '' }}>
+                                <option value="new" 
+                                    data-fullname="{{ Auth::user()->name ?? '' }}"
+                                    data-mobile="{{ Auth::user()->phone_number ?? Auth::user()->mobile ?? '' }}"
+                                    data-email="{{ Auth::user()->email ?? '' }}"
+                                    {{ old('greenpay_account_id', $greenpayAccounts->isEmpty() ? 'new' : '') === 'new' ? 'selected' : '' }}>
                                     Add new GreenPay information
                                 </option>
                             </select>
@@ -455,17 +463,42 @@
         const newFields = document.getElementById('greenpayNewFields');
         const newFieldInputs = newFields.querySelectorAll('input');
 
+        let isInitialLoad = true;
+
         function toggleReference() {
             const showReference = greenpay.checked;
             referenceBox.style.display = showReference ? 'block' : 'none';
             referenceInput.required = showReference;
+            newFields.style.display = showReference ? 'block' : 'none';
             toggleNewFields();
         }
 
         function toggleNewFields() {
-            const showNewFields = greenpay.checked && accountSelect.value === 'new';
-            newFields.style.display = showNewFields ? 'block' : 'none';
-            newFieldInputs.forEach(input => input.required = showNewFields);
+            const isNew = accountSelect.value === 'new';
+            const selectedOption = accountSelect.options[accountSelect.selectedIndex];
+            
+            if (!isInitialLoad || !isNew) {
+                if (selectedOption) {
+                    newFieldInputs[0].value = selectedOption.getAttribute('data-fullname') || '';
+                    newFieldInputs[1].value = selectedOption.getAttribute('data-mobile') || '';
+                    newFieldInputs[2].value = selectedOption.getAttribute('data-email') || '';
+                }
+            }
+
+            newFieldInputs.forEach(input => {
+                input.readOnly = !isNew;
+                input.required = isNew;
+                if (!isNew) {
+                    input.style.backgroundColor = '#f8fafc';
+                    input.style.color = '#718096';
+                    input.style.borderColor = '#e2e8f0';
+                } else {
+                    input.style.backgroundColor = '#fff';
+                    input.style.color = '#111';
+                    input.style.borderColor = '#d8e7dd';
+                }
+            });
+            isInitialLoad = false;
         }
 
         cod.addEventListener('change', toggleReference);

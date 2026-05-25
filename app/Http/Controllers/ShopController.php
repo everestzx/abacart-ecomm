@@ -38,15 +38,19 @@ class ShopController extends Controller
         $categories = Category::orderBy('category_name', 'ASC')->get();
 
         $q_categories = $request->query('categories');
+        $q_featured = $request->query('featured');
 
         $products = Product::where('is_active', 1)
             ->when($q_categories, function ($query, $q_categories) {
                 $query->whereIn('Category_ID', explode(',', $q_categories));
             })
+            ->when($q_featured, function ($query) {
+                $query->where('featured', 1);
+            })
             ->orderBy($o_column, $o_order)
             ->paginate($size);
 
-        return view('shop', compact('products', 'size', 'order', 'categories', 'q_categories'));
+        return view('shop', compact('products', 'size', 'order', 'categories', 'q_categories', 'q_featured'));
     }
 
     public function product_details($slug)

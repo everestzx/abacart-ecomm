@@ -260,26 +260,26 @@
         <div class="ac-bestselling-left">
             <h3>Best Selling<br>Products</h3>
             <p>Easiest way to upgrade your lifestyle by buying your favorite abaca pieces.</p>
-            <a href="{{ route('shop.index') }}" class="btn-see-more">See More →</a>
+            <a href="{{ route('shop.index', ['featured' => 1]) }}" class="btn-see-more">See More →</a>
         </div>
 
         <div class="ac-bestselling-grid">
             <div class="ac-cat-card">
-                <a href="{{ route('shop.index') }}">
+                <a href="{{ route('shop.index', ['featured' => 1]) }}">
                     <img src="{{ asset('images/abaca-baskets.png') }}" alt="Abaca Basket" class="ac-cat-card-img">
                 </a>
                 <h5>Abaca Basket</h5>
                 <p>Sustainable home storage solutions.</p>
             </div>
             <div class="ac-cat-card">
-                <a href="{{ route('shop.index') }}">
+                <a href="{{ route('shop.index', ['featured' => 1]) }}">
                     <img src="{{ asset('images/abaca-bags.png') }}" alt="Abaca Bags" class="ac-cat-card-img">
                 </a>
                 <h5>Abaca Bags</h5>
                 <p>Artisanal fashion for everyday use.</p>
             </div>
             <div class="ac-cat-card">
-                <a href="{{ route('shop.index') }}">
+                <a href="{{ route('shop.index', ['featured' => 1]) }}">
                     <img src="{{ asset('images/abaca-handfans.png') }}" alt="Abaca Hand Fan" class="ac-cat-card-img">
                 </a>
                 <h5>Abaca Hand Fan</h5>
@@ -295,30 +295,18 @@
 <section class="ac-shopcat">
     <h2 class="ac-shopcat-title">Shop By Category</h2>
     <div class="ac-shopcat-grid">
-        <a href="{{ route('shop.index') }}" class="ac-shopcat-card">
-            <div class="ac-shopcat-icon">
-                <svg viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-            </div>
-            <h5>Bags</h5>
+        @foreach($categories as $category)
+        <a href="{{ route('shop.index', ['categories' => $category->Category_ID]) }}" class="ac-shopcat-card">
+            @if($category->image)
+                <img src="{{ asset('uploads/categories/' . $category->image) }}" alt="{{ $category->category_name }}" style="width: 60px; height: 60px; object-fit: contain; margin-bottom: 16px; border-radius: 8px;">
+            @else
+                <div class="ac-shopcat-icon">
+                    <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27,6.96 12,12.01 20.73,6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+                </div>
+            @endif
+            <h5>{{ $category->category_name }}</h5>
         </a>
-        <a href="{{ route('shop.index') }}" class="ac-shopcat-card">
-            <div class="ac-shopcat-icon">
-                <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
-            </div>
-            <h5>Home Decor</h5>
-        </a>
-        <a href="{{ route('shop.index') }}" class="ac-shopcat-card">
-            <div class="ac-shopcat-icon">
-                <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><line x1="12" y1="11" x2="12" y2="22"/><line x1="8" y1="16" x2="16" y2="16"/></svg>
-            </div>
-            <h5>Accessories</h5>
-        </a>
-        <a href="{{ route('shop.index') }}" class="ac-shopcat-card">
-            <div class="ac-shopcat-icon">
-                <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/><polyline points="3.27,6.96 12,12.01 20.73,6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
-            </div>
-            <h5>Souvenirs</h5>
-        </a>
+        @endforeach
     </div>
 </section>
 

@@ -166,6 +166,13 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
             </a>
 
             <ul class="ac-sidebar-menu">
+                <li>
+                    <a href="{{ route('shop.index', ['featured' => 1]) }}" 
+                       class="{{ request('featured') == 1 ? 'active-cat' : '' }}">
+                        <span>Best Selling Products</span>
+                        <i class="fa fa-chevron-right chevron-icon"></i>
+                    </a>
+                </li>
                 @foreach($categories as $category)
                 <li>
                     <a href="{{ route('shop.index', ['categories' => $category->Category_ID]) }}" 
