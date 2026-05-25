@@ -141,6 +141,19 @@
 @endsection
 @push('scripts')
 <style>
+    .modern-table td .image {
+        width: 56px;
+        height: 56px;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+    .modern-table td .image img.image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
     /* Custom SweetAlert Black & White Aesthetic */
     .swal-modal {
         border-radius: 16px;

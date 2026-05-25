@@ -280,7 +280,7 @@
                             </div>
                             <div class="col-md-6 mb-4">
                                 <div class="form-floating">
-                                    <input type="text" class="form-control" placeholder="Phone Number" name="phone_number" value="{{ $user->phone_number }}" required>
+                                    <input type="text" class="form-control" placeholder="Phone Number" name="phone_number" value="{{ old('phone_number', $user->phone_number ?? $user->mobile) }}" required>
                                     <label for="phone_number">Phone Number *</label>
                                 </div>
                             </div>

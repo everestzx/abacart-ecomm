@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Carbon\Carbon;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -131,10 +132,18 @@ class UserController extends Controller
 
     public function account_update(Request $request)
     {
+        $phoneNumber = $this->normalizePhoneNumber($request->phone_number);
+        $request->merge(['phone_number' => $phoneNumber]);
+
         $request->validate([
             'name'         => 'required|string|max:255',
             'username'     => 'required|string|alpha_dash|max:50|unique:users,username,' . Auth::user()->User_ID . ',User_ID',
-            'phone_number' => 'required|string|max:15',
+            'phone_number' => [
+                'required',
+                'string',
+                'max:15',
+                Rule::unique('users', 'mobile')->ignore(Auth::user()->User_ID, 'User_ID'),
+            ],
             'email'        => 'required|email|unique:users,email,' . Auth::user()->User_ID . ',User_ID',
             'password'     => ['nullable', 'string', 'min:6', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).+$/', 'confirmed']
         ], [
@@ -145,6 +154,7 @@ class UserController extends Controller
         $user->name         = $request->name;
         $user->username     = $request->username;
         $user->phone_number = $request->phone_number;
+        $user->mobile       = $request->phone_number;
         $user->email        = $request->email;
 
         if ($request->hasFile('image')) {
@@ -163,6 +173,25 @@ class UserController extends Controller
         $user->save();
 
         return back()->with('success', 'Account details updated successfully!');
+    }
+
+    private function normalizePhoneNumber(?string $phoneNumber): ?string
+    {
+        if (!$phoneNumber) {
+            return $phoneNumber;
+        }
+
+        $phoneNumber = preg_replace('/[\s\-\(\)]/', '', trim($phoneNumber));
+
+        if (str_starts_with($phoneNumber, '09')) {
+            return '+63' . substr($phoneNumber, 1);
+        }
+
+        if (str_starts_with($phoneNumber, '639')) {
+            return '+' . $phoneNumber;
+        }
+
+        return $phoneNumber;
     }
 
     public function addresses()

@@ -119,7 +119,7 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     display: flex; align-items: center; justify-content: center;
 }
 .ac-product-img-wrap img {
-    width: 90%; height: 90%; object-fit: contain;
+    width: 100%; height: 100%; object-fit: cover;
     transition: transform 0.6s ease;
 }
 
