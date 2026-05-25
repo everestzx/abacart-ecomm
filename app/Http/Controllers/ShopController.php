@@ -64,6 +64,7 @@ class ShopController extends Controller
             ->when($max_price !== null && $max_price !== '', function ($query) use ($max_price) {
                 $query->whereRaw('COALESCE(sale_price, regular_price) <= ?', [$max_price]);
             })
+            ->orderByRaw('CASE WHEN quantity <= 0 THEN 1 ELSE 0 END')
             ->orderBy($o_column, $o_order)
             ->paginate($size);
 

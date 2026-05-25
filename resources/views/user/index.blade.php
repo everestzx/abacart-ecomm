@@ -52,6 +52,13 @@
         box-shadow: 0 10px 30px rgba(0,0,0,0.06);
     }
 
+    .dashboard-hero-empty {
+        width: 100%;
+        height: 400px;
+        border-radius: 16px;
+        background: transparent;
+    }
+
     .welcome-label {
         font-family: 'Inter', sans-serif;
         font-size: 11px;
@@ -330,6 +337,10 @@
             height: 300px;
         }
 
+        .dashboard-hero-empty {
+            height: 300px;
+        }
+
         .welcome-heading,
         .welcome-name {
             font-size: 38px;
@@ -389,7 +400,7 @@
                 @if(Auth::user()->image && file_exists(public_path('uploads/profiles/' . Auth::user()->image)))
                     <img src="{{ asset('uploads/profiles/' . Auth::user()->image) }}" alt="{{ Auth::user()->name }}" style="object-position: center top;">
                 @else
-                    <img src="{{ asset('assets/images/shop/shop_banner3.jpg') }}" alt="Abaca Handicraft Products">
+                    <div class="dashboard-hero-empty" aria-hidden="true"></div>
                 @endif
             </div>
         </div>

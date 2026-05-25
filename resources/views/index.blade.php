@@ -108,8 +108,22 @@
         color: #634d3a; text-transform: uppercase; margin: 0 0 50px 0;
     }
     .ac-shopcat-grid {
-        display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px;
+        display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 96px) / 4); grid-template-columns: none; gap: 32px;
         max-width: 1000px; margin: 0 auto;
+        overflow-x: auto; overflow-y: hidden; padding-bottom: 8px;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
+        scrollbar-color: #c9beb4 transparent;
+    }
+    .ac-shopcat-grid::-webkit-scrollbar {
+        height: 6px;
+    }
+    .ac-shopcat-grid::-webkit-scrollbar-thumb {
+        background: #c9beb4;
+        border-radius: 999px;
+    }
+    .ac-shopcat-grid::-webkit-scrollbar-track {
+        background: transparent;
     }
     .ac-shopcat-card {
         background: #fff; border-radius: 8px; aspect-ratio: 1;
@@ -217,7 +231,7 @@
         .ac-bestselling-left h3 { text-align: center; }
         .ac-bestselling-grid { grid-template-columns: repeat(3, 1fr); }
         .ac-shopcat { padding: 50px 24px 60px; }
-        .ac-shopcat-grid { grid-template-columns: repeat(2, 1fr); }
+        .ac-shopcat-grid { grid-auto-columns: calc((100% - 32px) / 2); }
         .ac-meet { padding: 50px 24px; }
         .ac-meet-inner { flex-direction: column; gap: 30px; }
         .ac-full-footer { padding: 40px 24px 30px; }
@@ -228,7 +242,7 @@
         .ac-hero-heading { font-size: 32px; }
         .ac-bestselling-brand { font-size: 36px; }
         .ac-bestselling-grid { grid-template-columns: 1fr; gap: 24px; }
-        .ac-shopcat-grid { grid-template-columns: 1fr 1fr; gap: 16px; }
+        .ac-shopcat-grid { grid-auto-columns: calc((100% - 16px) / 2); gap: 16px; }
         .ac-footer-cols { flex-direction: column; gap: 24px; }
     }
 </style>

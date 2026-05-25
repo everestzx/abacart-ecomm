@@ -409,7 +409,7 @@ class AdminController extends Controller
     public function coupon_update(Request $request, $id)
     {
         $request->validate([
-            'code' => 'required|unique:coupons,code,' . $id,
+            'code' => 'required|unique:coupons,code,' . $id . ',Coupon_ID',
             'type' => 'required',
             'value' => 'required|numeric',
             'cart_value' => 'required|numeric',
