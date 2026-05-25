@@ -468,12 +468,15 @@
         function toggleReference() {
             const showReference = greenpay.checked;
             referenceBox.style.display = showReference ? 'block' : 'none';
+            accountSelect.disabled = !showReference;
             referenceInput.required = showReference;
+            referenceInput.disabled = !showReference;
             newFields.style.display = showReference ? 'block' : 'none';
             toggleNewFields();
         }
 
         function toggleNewFields() {
+            const showReference = greenpay.checked;
             const isNew = accountSelect.value === 'new';
             const selectedOption = accountSelect.options[accountSelect.selectedIndex];
             
@@ -486,9 +489,10 @@
             }
 
             newFieldInputs.forEach(input => {
-                input.readOnly = !isNew;
-                input.required = isNew;
-                if (!isNew) {
+                input.disabled = !showReference;
+                input.readOnly = showReference && !isNew;
+                input.required = showReference && isNew;
+                if (!showReference || !isNew) {
                     input.style.backgroundColor = '#f8fafc';
                     input.style.color = '#718096';
                     input.style.borderColor = '#e2e8f0';

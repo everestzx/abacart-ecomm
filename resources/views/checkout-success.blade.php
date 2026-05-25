@@ -125,7 +125,11 @@
             
             <div class="d-flex justify-content-center flex-wrap gap-3">
                 <a href="{{ route('shop.index') }}" class="ac-btn-outline">Continue Shopping</a>
-                <a href="{{ route('cart.index') }}" class="ac-btn-black">Back to Cart</a>
+                @if(session('latest_order_id'))
+                    <a href="{{ route('user.order.invoice', session('latest_order_id')) }}" class="ac-btn-black">View Invoice</a>
+                @else
+                    <a href="{{ route('user.orders') }}" class="ac-btn-black">View Orders</a>
+                @endif
             </div>
         </div>
     </div>

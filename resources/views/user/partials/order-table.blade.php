@@ -15,7 +15,9 @@
                 <td style="font-weight: 700; color: #111;">#{{ $order->Order_ID }}</td>
                 <td style="color: #4a5568;">{{ $order->created_at->format('M d Y') }}</td>
                 <td>
-                    @if($order->order_status == 'ordered')
+                    @if($order->payment_status == 'payment_received' && $order->order_status == 'ordered')
+                        <span class="badge-status badge-delivered">Payment Confirmed - Processing Order</span>
+                    @elseif($order->order_status == 'ordered')
                         <span class="badge-status badge-ordered">Placed</span>
                     @elseif($order->order_status == 'delivered')
                         <span class="badge-status badge-delivered">Delivered</span>

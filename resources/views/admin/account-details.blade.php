@@ -236,6 +236,10 @@
                         <input type="text" class="form-control" placeholder="Name" name="name" value="{{ $user->name }}" required>
                         <label for="name">Name *</label>
                     </div>
+                    <div class="form-floating">
+                        <input type="text" class="form-control" placeholder="Username" name="username" value="{{ old('username', $user->username) }}" required>
+                        <label for="username">Username *</label>
+                    </div>
                     
                     <div class="form-floating">
                         <input type="text" class="form-control" placeholder="Phone Number" name="phone_number" value="{{ $user->phone_number }}" required>

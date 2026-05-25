@@ -6,16 +6,16 @@
 <style>
 /* ── Color Palette matching your reference image ── */
 body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: #333; }
-.shop-main { max-width: 1400px; margin: 0 auto; gap: 60px; }
+.shop-main { max-width: 1400px; margin: 0 auto; gap: 28px; flex-direction: column; }
 
 /* ── SIDEBAR CATEGORIES ── */
 .shop-sidebar { 
     background: transparent !important; 
-    width: 240px; 
+    width: 100%; 
     border: none;
     padding: 0;
     box-shadow: none;
-    align-self: start;
+    align-self: stretch;
 }
 
 .ac-sidebar-all {
@@ -44,9 +44,16 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     list-style: none; 
     padding: 0; 
     margin: 0; 
+    display: flex;
+    gap: 14px;
+    overflow-x: auto;
+    white-space: nowrap;
+    border-bottom: 1px solid #e2d8cf;
+    padding-bottom: 12px;
 }
 .ac-sidebar-menu li { 
-    margin-bottom: 2px; 
+    margin-bottom: 0; 
+    flex: 0 0 auto;
 }
 .ac-sidebar-menu a {
     display: flex;
@@ -58,9 +65,10 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     color: #7a6e67; 
     text-decoration: none; 
     text-transform: uppercase;
-    padding: 10px 0;
+    padding: 10px 14px;
     background: transparent;
-    border: none;
+    border: 1px solid #e2d8cf;
+    border-radius: 4px;
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 .ac-sidebar-menu a .chevron-icon {
@@ -71,7 +79,8 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
 }
 .ac-sidebar-menu a:hover { 
     color: #634d3a; 
-    transform: translateX(4px);
+    transform: translateY(-1px);
+    background: #fff;
 }
 .ac-sidebar-menu a:hover .chevron-icon {
     opacity: 1;
@@ -80,7 +89,8 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
 .ac-sidebar-menu a.active-cat { 
     color: #634d3a !important; 
     font-weight: 700;
-    border: none;
+    border-color: #634d3a;
+    background: #fff;
 }
 .ac-sidebar-menu a.active-cat .chevron-icon {
     opacity: 1;
@@ -154,8 +164,45 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
 .ac-price-old { font-size: 18px; color: #bbb; text-decoration: line-through; margin-right: 10px; }
 .ac-price-sale { color: #8B4513; }
 .ac-stock-count { font-size: 11px; font-weight: 700; color: #16a34a; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
+.shop-filter-bar {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.5fr) repeat(4, minmax(120px, 1fr)) auto;
+    gap: 12px;
+    margin-bottom: 28px;
+    align-items: center;
+}
+.shop-filter-bar input,
+.shop-filter-bar select {
+    height: 44px;
+    border: 1px solid #e2d8cf;
+    border-radius: 4px;
+    padding: 0 12px;
+    background: #fff;
+    color: #2c2420;
+    font-size: 12px;
+    font-weight: 600;
+    outline: none;
+}
+.shop-filter-bar button,
+.shop-filter-bar a {
+    height: 44px;
+    border-radius: 4px;
+    border: 1px solid #634d3a;
+    background: #634d3a;
+    color: #fff;
+    padding: 0 16px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-decoration: none;
+}
+.shop-filter-bar a { background:#fff; color:#634d3a; }
 
-@media (max-width: 991px) { .shop-main { flex-direction: column; } .shop-sidebar { width: 100%; } }
+@media (max-width: 991px) { .shop-main { flex-direction: column; } .shop-sidebar { width: 100%; } .shop-filter-bar { grid-template-columns: 1fr; } }
 </style>
 
 <main class="pt-4">
@@ -186,6 +233,32 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
         </aside>
         
         <div class="shop-list flex-grow-1">
+            <form class="shop-filter-bar" method="GET" action="{{ route('shop.index') }}">
+                <input type="text" name="q" value="{{ $q }}" placeholder="Search products, SKU, descriptions">
+                <input type="number" name="min_price" value="{{ $min_price }}" placeholder="Min price" min="0">
+                <input type="number" name="max_price" value="{{ $max_price }}" placeholder="Max price" min="0">
+                <select name="order">
+                    <option value="-1" {{ $order == -1 ? 'selected' : '' }}>Newest</option>
+                    <option value="1" {{ $order == 1 ? 'selected' : '' }}>Latest</option>
+                    <option value="2" {{ $order == 2 ? 'selected' : '' }}>Oldest</option>
+                    <option value="3" {{ $order == 3 ? 'selected' : '' }}>Price Low to High</option>
+                    <option value="4" {{ $order == 4 ? 'selected' : '' }}>Price High to Low</option>
+                </select>
+                <select name="size">
+                    <option value="12" {{ $size == 12 ? 'selected' : '' }}>12 per page</option>
+                    <option value="24" {{ $size == 24 ? 'selected' : '' }}>24 per page</option>
+                    <option value="48" {{ $size == 48 ? 'selected' : '' }}>48 per page</option>
+                </select>
+                @if($q_categories)
+                    <input type="hidden" name="categories" value="{{ $q_categories }}">
+                @endif
+                @if($q_featured)
+                    <input type="hidden" name="featured" value="{{ $q_featured }}">
+                @endif
+                <button type="submit">Filter</button>
+                <a href="{{ route('shop.index') }}">Reset</a>
+            </form>
+
             <div id="products-grid">
                 @foreach($products as $product)
                 <div class="ac-product-card {{ $product->quantity <= 0 ? 'product-out-of-stock' : '' }}">

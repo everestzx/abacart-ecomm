@@ -274,6 +274,12 @@
                             </div>
                             <div class="col-md-6 mb-4">
                                 <div class="form-floating">
+                                    <input type="text" class="form-control" placeholder="Username" name="username" value="{{ old('username', $user->username) }}" required>
+                                    <label for="username">Username *</label>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-4">
+                                <div class="form-floating">
                                     <input type="text" class="form-control" placeholder="Phone Number" name="phone_number" value="{{ $user->phone_number }}" required>
                                     <label for="phone_number">Phone Number *</label>
                                 </div>

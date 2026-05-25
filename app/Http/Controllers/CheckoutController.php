@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Validation\Rule;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -12,6 +13,7 @@ use App\Models\Address;
 use App\Models\Product;
 use App\Models\Coupon;
 use App\Models\GreenpayAccount;
+use App\Models\OrderTrackingHistory;
 
 class CheckoutController extends Controller
 {
@@ -116,10 +118,28 @@ class CheckoutController extends Controller
                 'required_if:payment_mode,greenpay',
                 'unique:orders,payment_reference_number',
             ],
-            'greenpay_account_id' => ['nullable', 'required_if:payment_mode,greenpay'],
-            'greenpay_fullname' => ['nullable', 'required_if:greenpay_account_id,new', 'string', 'max:255'],
-            'greenpay_mobile_number' => ['nullable', 'required_if:greenpay_account_id,new', 'string', 'max:20'],
-            'greenpay_email' => ['nullable', 'required_if:greenpay_account_id,new', 'email', 'max:255'],
+            'greenpay_account_id' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->payment_mode === 'greenpay'),
+            ],
+            'greenpay_fullname' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->payment_mode === 'greenpay' && $request->greenpay_account_id === 'new'),
+                'string',
+                'max:255',
+            ],
+            'greenpay_mobile_number' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->payment_mode === 'greenpay' && $request->greenpay_account_id === 'new'),
+                'string',
+                'max:20',
+            ],
+            'greenpay_email' => [
+                'nullable',
+                Rule::requiredIf(fn () => $request->payment_mode === 'greenpay' && $request->greenpay_account_id === 'new'),
+                'email',
+                'max:255',
+            ],
         ], [
             'payment_reference_number.required_if' => 'Please enter the GreenPay reference number.',
             'payment_reference_number.unique' => 'This payment reference number has already been used.',
@@ -217,6 +237,14 @@ class CheckoutController extends Controller
         $order->greenpay_email = $greenpayAccount?->email;
         $order->save();
 
+        OrderTrackingHistory::create([
+            'Order_ID' => $order->Order_ID,
+            'User_ID' => $userId,
+            'status' => 'ordered',
+            'title' => 'Order placed',
+            'message' => 'Your order has been received and is waiting for processing.',
+        ]);
+
         // 4. Save Items & Deduct Stock
         foreach ($cartItems as $item) {
             $orderItem = new OrderItem();
@@ -240,6 +268,7 @@ class CheckoutController extends Controller
         // 5. SUCCESS: Clear Cart & Session
         CartItem::where('User_ID', $userId)->where('instance', 'cart')->delete();
         Session::forget(['coupon', 'discounts']);
+        Session::put('latest_order_id', $order->Order_ID);
 
         // 6. Redirect to Success Page
         $message = $order->payment_mode === 'greenpay'

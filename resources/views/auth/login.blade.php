@@ -240,10 +240,10 @@
             <form method="POST" action="{{ route('login') }}" name="login-form" class="needs-validation">
                 @csrf
 
-                <div class="auth-field @error('email') has-error @enderror">
+                <div class="auth-field @error('login') has-error @enderror">
                     <span class="auth-field-icon"><i class="fa fa-user-o"></i></span>
-                    <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" autofocus placeholder="Email Address">
-                    @error('email')
+                    <input id="login" type="text" name="login" value="{{ old('login') }}" required autocomplete="username" autofocus placeholder="Email Address or Username">
+                    @error('login')
                         <span class="invalid-feedback" role="alert">
                             <strong>{{ $message }}</strong>
                         </span>

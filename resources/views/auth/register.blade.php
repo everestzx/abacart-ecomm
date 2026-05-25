@@ -237,9 +237,9 @@
                         @enderror
                     </div>
 
-                    <div class="auth-field @error('mobile') has-error @enderror">
-                        <input id="mobile" type="text" name="mobile" value="{{ old('mobile') }}" required autocomplete="mobile" placeholder="Phone Number">
-                        @error('mobile')
+                    <div class="auth-field @error('username') has-error @enderror">
+                        <input id="username" type="text" name="username" value="{{ old('username') }}" required autocomplete="username" placeholder="Username">
+                        @error('username')
                             <span class="invalid-feedback" role="alert">
                                 <strong>{{ $message }}</strong>
                             </span>
@@ -248,6 +248,15 @@
                 </div>
 
                 <div class="auth-fields-row">
+                    <div class="auth-field @error('mobile') has-error @enderror">
+                        <input id="mobile" type="text" name="mobile" value="{{ old('mobile') }}" required autocomplete="mobile" placeholder="Phone Number">
+                        @error('mobile')
+                            <span class="invalid-feedback" role="alert">
+                                <strong>{{ $message }}</strong>
+                            </span>
+                        @enderror
+                    </div>
+
                     <div class="auth-field @error('email') has-error @enderror">
                         <input id="email" type="email" name="email" value="{{ old('email') }}" required autocomplete="email" placeholder="Email Address">
                         @error('email')
@@ -256,7 +265,9 @@
                             </span>
                         @enderror
                     </div>
+                </div>
 
+                <div class="auth-fields-row">
                     <div class="auth-field @error('password') has-error @enderror">
                         <input id="password" type="password" name="password" required minlength="6" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).{6,}" autocomplete="new-password" placeholder="Password" title="Password must be at least 6 characters and include uppercase, lowercase, and a symbol.">
                         @error('password')
@@ -265,10 +276,10 @@
                             </span>
                         @enderror
                     </div>
-                </div>
 
-                <div class="auth-field">
-                    <input id="password-confirm" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="Confirm Password">
+                    <div class="auth-field">
+                        <input id="password-confirm" type="password" name="password_confirmation" required autocomplete="new-password" placeholder="Confirm Password">
+                    </div>
                 </div>
 
                 <button type="submit" class="auth-submit-btn">Create Account</button>

@@ -6,13 +6,22 @@ use Intervention\Image\Laravel\Facades\Image;
 use Illuminate\Http\Request;
 
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use App\Models\Category;
+use App\Models\OrderTrackingHistory;
 use App\Models\Product;
+use App\Models\UserNotification;
+use ZipArchive;
 
 class AdminController extends Controller
 {
+    private function requireAdministrator()
+    {
+        abort_unless(\Illuminate\Support\Facades\Auth::user()?->utype === 'ADM', 403);
+    }
+
     public function index()
     {
         $orders = \App\Models\Order::all();
@@ -451,15 +460,23 @@ class AdminController extends Controller
     {
         $order = \App\Models\Order::find($order_id);
         $orderItems = \App\Models\OrderItem::where('Order_ID', $order_id)->orderBy('Order_Item_ID')->paginate(12);
+        $trackingHistories = OrderTrackingHistory::where('Order_ID', $order_id)
+            ->orderBy('created_at', 'DESC')
+            ->get();
         $address = \App\Models\Address::where('User_ID', $order->User_ID)->where('Address_ID', $order->Address_ID ?? 0)->first();
         if(!$address) {
              $address = \App\Models\Address::where('User_ID', $order->User_ID)->orderBy('Address_ID', 'DESC')->first();
         }
-        return view('admin.order-details', compact('order', 'orderItems', 'address'));
+        return view('admin.order-details', compact('order', 'orderItems', 'address', 'trackingHistories'));
     }
 
     public function update_order_status(Request $request)
     {
+        $request->validate([
+            'order_id' => 'required|exists:orders,Order_ID',
+            'order_status' => 'required|in:ordered,delivered,canceled',
+        ]);
+
         $order = \App\Models\Order::find($request->order_id);
         
         // Status Lock: Cannot change status if already delivered or canceled
@@ -473,6 +490,7 @@ class AdminController extends Controller
         if($request->order_status == 'delivered')
         {
             $order->date_delivery = \Carbon\Carbon::now();
+            $order->shipping_status = 'delivered';
         }
         else if($request->order_status == 'canceled')
         {
@@ -492,10 +510,73 @@ class AdminController extends Controller
 
         if($request->order_status == 'delivered')
         {
-            $order->payment_status = 'approved';
+            if ($order->payment_status !== 'payment_received') {
+                $order->payment_status = 'approved';
+            }
             $order->save();
         }
+
+        if ($old_status !== $order->order_status) {
+            OrderTrackingHistory::create([
+                'Order_ID' => $order->Order_ID,
+                'User_ID' => \Illuminate\Support\Facades\Auth::user()->User_ID,
+                'status' => $order->order_status,
+                'title' => 'Order status updated',
+                'message' => 'Order status changed from ' . ucfirst($old_status) . ' to ' . ucfirst($order->order_status) . '.',
+            ]);
+        }
         return back()->with('success', 'Status has been updated successfully!');
+    }
+
+    public function update_order_tracking(Request $request)
+    {
+        $request->validate([
+            'order_id' => 'required|exists:orders,Order_ID',
+            'shipping_status' => 'required|in:pending,shipped,out_for_delivery,delivered',
+            'courier' => 'nullable|string|max:100',
+            'tracking_number' => 'nullable|string|max:100',
+            'tracking_url' => 'nullable|url|max:255',
+            'estimated_delivery_date' => 'nullable|date',
+        ]);
+
+        $order = \App\Models\Order::findOrFail($request->order_id);
+        $previousStatus = $order->shipping_status;
+
+        $order->shipping_status = $request->shipping_status;
+        $order->courier = $request->courier;
+        $order->tracking_number = $request->tracking_number;
+        $order->tracking_url = $request->tracking_url;
+        $order->estimated_delivery_date = $request->estimated_delivery_date;
+
+        if (!$order->shipped_at && in_array($request->shipping_status, ['shipped', 'out_for_delivery', 'delivered'])) {
+            $order->shipped_at = Carbon::now();
+        }
+
+        if ($request->shipping_status === 'delivered') {
+            $order->order_status = 'delivered';
+            if ($order->payment_status !== 'payment_received') {
+                $order->payment_status = 'approved';
+            }
+            $order->date_delivery = Carbon::now();
+        } elseif ($previousStatus === 'delivered' && $order->order_status === 'delivered') {
+            return back()->with('error', 'Delivered orders are locked and cannot be moved back.');
+        }
+
+        $order->save();
+
+        OrderTrackingHistory::create([
+            'Order_ID' => $order->Order_ID,
+            'User_ID' => \Illuminate\Support\Facades\Auth::user()->User_ID,
+            'status' => $order->shipping_status,
+            'title' => 'Shipping update',
+            'message' => trim(implode(' ', array_filter([
+                'Shipping status changed from ' . ucfirst(str_replace('_', ' ', $previousStatus ?? 'pending')) . ' to ' . ucfirst(str_replace('_', ' ', $order->shipping_status)) . '.',
+                $order->courier ? 'Courier: ' . $order->courier . '.' : null,
+                $order->tracking_number ? 'Tracking number: ' . $order->tracking_number . '.' : null,
+            ]))),
+        ]);
+
+        return back()->with('success', 'Tracking details have been updated successfully!');
     }
 
     public function sales(Request $request)
@@ -559,6 +640,63 @@ class AdminController extends Controller
         ));
     }
 
+    public function online_payments()
+    {
+        $payments = \App\Models\Order::with(['user', 'paymentConfirmedBy'])
+            ->where('payment_mode', 'greenpay')
+            ->whereNotNull('payment_reference_number')
+            ->orderByRaw("CASE WHEN payment_status = 'pending' THEN 0 ELSE 1 END")
+            ->orderBy('created_at', 'DESC')
+            ->paginate(15);
+
+        $counts = [
+            'pending' => \App\Models\Order::where('payment_mode', 'greenpay')->where('payment_status', 'pending')->count(),
+            'received' => \App\Models\Order::where('payment_mode', 'greenpay')->where('payment_status', 'payment_received')->count(),
+            'all' => \App\Models\Order::where('payment_mode', 'greenpay')->count(),
+        ];
+
+        return view('admin.online-payments', compact('payments', 'counts'));
+    }
+
+    public function confirm_online_payment(Request $request, $order_id)
+    {
+        $order = \App\Models\Order::where('payment_mode', 'greenpay')
+            ->whereNotNull('payment_reference_number')
+            ->where('Order_ID', $order_id)
+            ->firstOrFail();
+
+        if ($order->payment_status === 'payment_received') {
+            return back()->with('error', 'This payment has already been confirmed.');
+        }
+
+        if ($order->payment_status !== 'pending') {
+            return back()->with('error', 'Only pending online payments can be confirmed.');
+        }
+
+        $order->payment_status = 'payment_received';
+        $order->payment_confirmed_at = Carbon::now();
+        $order->payment_confirmed_by = \Illuminate\Support\Facades\Auth::user()->User_ID;
+        $order->save();
+
+        UserNotification::create([
+            'User_ID' => $order->User_ID,
+            'Order_ID' => $order->Order_ID,
+            'type' => 'payment_received',
+            'title' => 'Payment Received',
+            'message' => 'Your payment has been received. Please wait while your order is being processed.',
+        ]);
+
+        OrderTrackingHistory::create([
+            'Order_ID' => $order->Order_ID,
+            'User_ID' => \Illuminate\Support\Facades\Auth::user()->User_ID,
+            'status' => 'payment_received',
+            'title' => 'Payment confirmed',
+            'message' => 'Payment Confirmed - Processing Order.',
+        ]);
+
+        return back()->with('success', 'Payment has been confirmed and the customer has been notified.');
+    }
+
     public function account_details()
     {
         $user = \Illuminate\Support\Facades\Auth::user();
@@ -569,6 +707,7 @@ class AdminController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
+            'username' => 'required|string|alpha_dash|max:50|unique:users,username,' . \Illuminate\Support\Facades\Auth::user()->User_ID . ',User_ID',
             'email' => 'required|email|max:255|unique:users,email,' . \Illuminate\Support\Facades\Auth::user()->User_ID . ',User_ID',
             'phone_number' => 'required|string|max:15',
             'password' => ['nullable', 'string', 'min:6', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).+$/', 'confirmed'],
@@ -579,6 +718,7 @@ class AdminController extends Controller
 
         $user = \App\Models\User::find(\Illuminate\Support\Facades\Auth::user()->User_ID);
         $user->name = $request->name;
+        $user->username = $request->username;
         $user->email = $request->email;
         $user->phone_number = $request->phone_number;
 
@@ -602,6 +742,8 @@ class AdminController extends Controller
 
     public function users(Request $request)
     {
+        $this->requireAdministrator();
+
         $search = $request->query('search');
         $role = $request->query('role');
         $status = $request->query('status');
@@ -611,6 +753,7 @@ class AdminController extends Controller
         if ($search) {
             $query->where(function($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone_number', 'like', "%{$search}%");
             });
@@ -631,6 +774,8 @@ class AdminController extends Controller
 
     public function user_update_role(Request $request, $id)
     {
+        $this->requireAdministrator();
+
         $request->validate([
             'utype' => 'required|in:ADM,USR',
         ]);
@@ -649,6 +794,8 @@ class AdminController extends Controller
 
     public function user_toggle_status(Request $request, $id)
     {
+        $this->requireAdministrator();
+
         $user = \App\Models\User::findOrFail($id);
 
         if ($user->User_ID === \Illuminate\Support\Facades\Auth::user()->User_ID) {
@@ -660,6 +807,105 @@ class AdminController extends Controller
 
         $statusStr = $user->is_active ? 'reactivated' : 'deactivated';
         return back()->with('success', "User account {$statusStr} successfully!");
+    }
+
+    public function backups()
+    {
+        $this->requireAdministrator();
+
+        $backupPath = storage_path('app/backups');
+        if (!File::exists($backupPath)) {
+            File::makeDirectory($backupPath, 0755, true);
+        }
+
+        $backups = collect(File::files($backupPath))
+            ->filter(fn ($file) => $file->getExtension() === 'zip')
+            ->map(fn ($file) => [
+                'name' => $file->getFilename(),
+                'size' => $file->getSize(),
+                'created_at' => Carbon::createFromTimestamp($file->getMTime()),
+            ])
+            ->sortByDesc('created_at')
+            ->values();
+
+        return view('admin.backups', compact('backups'));
+    }
+
+    public function backup_create()
+    {
+        $this->requireAdministrator();
+
+        $backupPath = storage_path('app/backups');
+        if (!File::exists($backupPath)) {
+            File::makeDirectory($backupPath, 0755, true);
+        }
+
+        $timestamp = Carbon::now()->format('Ymd_His');
+        $databaseSnapshot = $backupPath . "/database_{$timestamp}.json";
+        $zipPath = $backupPath . "/abacart_backup_{$timestamp}.zip";
+
+        $driver = DB::getDriverName();
+        if ($driver === 'sqlite') {
+            $tables = collect(DB::select("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'"))
+                ->pluck('name');
+        } else {
+            $tables = collect(DB::select('SHOW TABLES'))
+                ->map(fn ($row) => array_values((array) $row)[0]);
+        }
+
+        $payload = [
+            'created_at' => Carbon::now()->toDateTimeString(),
+            'database' => config('database.connections.' . config('database.default') . '.database'),
+            'tables' => [],
+        ];
+
+        foreach ($tables as $table) {
+            $payload['tables'][$table] = DB::table($table)->get();
+        }
+
+        File::put($databaseSnapshot, json_encode($payload, JSON_PRETTY_PRINT));
+
+        $zip = new ZipArchive();
+        if ($zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            File::delete($databaseSnapshot);
+            return back()->with('error', 'Unable to create backup archive.');
+        }
+
+        $zip->addFile($databaseSnapshot, 'database.json');
+
+        $uploadPath = public_path('uploads');
+        if (File::exists($uploadPath)) {
+            foreach (File::allFiles($uploadPath) as $file) {
+                $zip->addFile($file->getPathname(), 'uploads/' . $file->getRelativePathname());
+            }
+        }
+
+        $zip->close();
+        File::delete($databaseSnapshot);
+
+        return back()->with('success', 'Backup has been created successfully!');
+    }
+
+    public function backup_download($filename)
+    {
+        $this->requireAdministrator();
+
+        $path = storage_path('app/backups/' . basename($filename));
+        abort_unless(File::exists($path), 404);
+
+        return response()->download($path);
+    }
+
+    public function backup_delete($filename)
+    {
+        $this->requireAdministrator();
+
+        $path = storage_path('app/backups/' . basename($filename));
+        abort_unless(File::exists($path), 404);
+
+        File::delete($path);
+
+        return back()->with('success', 'Backup has been deleted successfully!');
     }
 
     public function GenerateProfileImage($image, $imageName)

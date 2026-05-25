@@ -8,6 +8,8 @@ use Carbon\Carbon;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Address;
+use App\Models\OrderTrackingHistory;
+use App\Models\UserNotification;
 
 class UserController extends Controller
 {
@@ -35,12 +37,15 @@ class UserController extends Controller
         }
 
         $orderItems = OrderItem::where('Order_ID', $order_id)->orderBy('Order_Item_ID')->paginate(12);
+        $trackingHistories = OrderTrackingHistory::where('Order_ID', $order_id)
+            ->orderBy('created_at', 'DESC')
+            ->get();
         $address = Address::where('User_ID', $order->User_ID)->where('Address_ID', $order->Address_ID ?? 0)->first();
         if(!$address) {
              $address = Address::where('User_ID', Auth::user()->User_ID)->orderBy('Address_ID', 'DESC')->first();
         }
 
-        return view('user.order-details', compact('order', 'orderItems', 'address'));
+        return view('user.order-details', compact('order', 'orderItems', 'address', 'trackingHistories'));
     }
 
     public function order_cancel(Request $request)
@@ -52,9 +57,70 @@ class UserController extends Controller
             $order->payment_status = 'declined';
             $order->save();
 
+            $orderItems = OrderItem::where('Order_ID', $order->Order_ID)->get();
+            foreach ($orderItems as $item) {
+                $product = \App\Models\Product::find($item->Product_ID);
+                if ($product) {
+                    $product->quantity += $item->quantity;
+                    $product->save();
+                }
+            }
+
+            OrderTrackingHistory::create([
+                'Order_ID' => $order->Order_ID,
+                'User_ID' => Auth::user()->User_ID,
+                'status' => 'canceled',
+                'title' => 'Order canceled',
+                'message' => 'The order was canceled by the customer and stock was returned.',
+            ]);
+
             return back()->with('success', 'Order has been canceled successfully!');
         }
         return back()->with('error', 'Operation failed.');
+    }
+
+    public function order_invoice($order_id)
+    {
+        $order = Order::where('User_ID', Auth::user()->User_ID)
+            ->where('Order_ID', $order_id)
+            ->firstOrFail();
+        $orderItems = OrderItem::where('Order_ID', $order_id)->orderBy('Order_Item_ID')->get();
+        $address = Address::where('User_ID', $order->User_ID)
+            ->where('Address_ID', $order->Address_ID ?? 0)
+            ->first();
+
+        return view('user.invoice', compact('order', 'orderItems', 'address'));
+    }
+
+    public function payment_notifications()
+    {
+        $notifications = UserNotification::where('User_ID', Auth::user()->User_ID)
+            ->where('type', 'payment_received')
+            ->whereNull('read_at')
+            ->orderBy('created_at', 'DESC')
+            ->get();
+
+        return response()->json([
+            'notifications' => $notifications->map(fn ($notification) => [
+                'id' => $notification->User_Notification_ID,
+                'order_id' => $notification->Order_ID,
+                'title' => $notification->title,
+                'message' => $notification->message,
+                'created_at' => $notification->created_at->format('M d Y h:i A'),
+                'order_url' => route('user.order.details', $notification->Order_ID),
+            ]),
+        ]);
+    }
+
+    public function mark_payment_notifications_read(Request $request)
+    {
+        $ids = $request->input('ids', []);
+
+        UserNotification::where('User_ID', Auth::user()->User_ID)
+            ->whereIn('User_Notification_ID', $ids)
+            ->update(['read_at' => Carbon::now()]);
+
+        return response()->json(['success' => true]);
     }
 
     public function account_details()
@@ -67,6 +133,7 @@ class UserController extends Controller
     {
         $request->validate([
             'name'         => 'required|string|max:255',
+            'username'     => 'required|string|alpha_dash|max:50|unique:users,username,' . Auth::user()->User_ID . ',User_ID',
             'phone_number' => 'required|string|max:15',
             'email'        => 'required|email|unique:users,email,' . Auth::user()->User_ID . ',User_ID',
             'password'     => ['nullable', 'string', 'min:6', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*[^A-Za-z0-9]).+$/', 'confirmed']
@@ -76,6 +143,7 @@ class UserController extends Controller
 
         $user = \App\Models\User::find(Auth::user()->User_ID);
         $user->name         = $request->name;
+        $user->username     = $request->username;
         $user->phone_number = $request->phone_number;
         $user->email        = $request->email;
 

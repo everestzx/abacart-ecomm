@@ -60,7 +60,10 @@ Route::middleware(['auth'])->group(function(){
     Route::get('/account-dashboard', [UserController::class, 'index'])->name('user.index');
     Route::get('/dashboard/orders', [UserController::class, 'orders'])->name('user.orders');
     Route::get('/dashboard/order/{order_id}', [UserController::class, 'order_details'])->name('user.order.details');
+    Route::get('/dashboard/order/{order_id}/invoice', [UserController::class, 'order_invoice'])->name('user.order.invoice');
     Route::put('/dashboard/order/cancel', [UserController::class, 'order_cancel'])->name('user.order.cancel');
+    Route::get('/dashboard/notifications/payment', [UserController::class, 'payment_notifications'])->name('user.notifications.payment');
+    Route::post('/dashboard/notifications/payment/read', [UserController::class, 'mark_payment_notifications_read'])->name('user.notifications.payment.read');
     Route::get('/dashboard/account-details', [UserController::class, 'account_details'])->name('user.account.details');
     Route::put('/dashboard/account-update', [UserController::class, 'account_update'])->name('user.account.update');
     Route::get('/dashboard/addresses', [UserController::class, 'addresses'])->name('user.addresses');
@@ -105,9 +108,20 @@ Route::middleware(['auth', AuthAdmin::class])->group(function(){
     Route::get('/admin/orders', [AdminController::class, 'orders'])->name('admin.orders');
     Route::get('/admin/order/{order_id}', [AdminController::class, 'order_details'])->name('admin.order.details');
     Route::put('/admin/order/update-status', [AdminController::class, 'update_order_status'])->name('admin.order.update_status');
+    Route::put('/admin/order/update-tracking', [AdminController::class, 'update_order_tracking'])->name('admin.order.update_tracking');
 
     // Sales
     Route::get('/admin/sales', [AdminController::class, 'sales'])->name('admin.sales');
+
+    // Online Payments
+    Route::get('/admin/online-payments', [AdminController::class, 'online_payments'])->name('admin.online_payments');
+    Route::put('/admin/online-payments/{order_id}/confirm', [AdminController::class, 'confirm_online_payment'])->name('admin.online_payments.confirm');
+
+    // Backups
+    Route::get('/admin/backups', [AdminController::class, 'backups'])->name('admin.backups');
+    Route::post('/admin/backups/create', [AdminController::class, 'backup_create'])->name('admin.backups.create');
+    Route::get('/admin/backups/download/{filename}', [AdminController::class, 'backup_download'])->name('admin.backups.download');
+    Route::delete('/admin/backups/delete/{filename}', [AdminController::class, 'backup_delete'])->name('admin.backups.delete');
 
     // Users Management
     Route::get('/admin/users', [AdminController::class, 'users'])->name('admin.users');

@@ -39,18 +39,35 @@ class ShopController extends Controller
 
         $q_categories = $request->query('categories');
         $q_featured = $request->query('featured');
+        $q = $request->query('q');
+        $min_price = $request->query('min_price');
+        $max_price = $request->query('max_price');
 
         $products = Product::where('is_active', 1)
+            ->when($q, function ($query, $q) {
+                $query->where(function ($inner) use ($q) {
+                    $inner->where('product_name', 'like', "%{$q}%")
+                        ->orWhere('short_description', 'like', "%{$q}%")
+                        ->orWhere('product_description', 'like', "%{$q}%")
+                        ->orWhere('SKU', 'like', "%{$q}%");
+                });
+            })
             ->when($q_categories, function ($query, $q_categories) {
                 $query->whereIn('Category_ID', explode(',', $q_categories));
             })
             ->when($q_featured, function ($query) {
                 $query->where('featured', 1);
             })
+            ->when($min_price !== null && $min_price !== '', function ($query) use ($min_price) {
+                $query->whereRaw('COALESCE(sale_price, regular_price) >= ?', [$min_price]);
+            })
+            ->when($max_price !== null && $max_price !== '', function ($query) use ($max_price) {
+                $query->whereRaw('COALESCE(sale_price, regular_price) <= ?', [$max_price]);
+            })
             ->orderBy($o_column, $o_order)
             ->paginate($size);
 
-        return view('shop', compact('products', 'size', 'order', 'categories', 'q_categories', 'q_featured'));
+        return view('shop', compact('products', 'size', 'order', 'categories', 'q_categories', 'q_featured', 'q', 'min_price', 'max_price'));
     }
 
     public function product_details($slug)

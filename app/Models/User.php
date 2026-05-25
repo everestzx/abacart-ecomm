@@ -22,6 +22,7 @@ class User extends Authenticatable
      */
     protected $fillable = [
         'name',
+        'username',
         'email',
         'mobile',
         'phone_number',
@@ -64,5 +65,10 @@ class User extends Authenticatable
     public function addresses()
     {
         return $this->hasMany(Address::class, 'User_ID');
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(UserNotification::class, 'User_ID');
     }
 }

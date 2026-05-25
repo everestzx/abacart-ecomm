@@ -91,7 +91,7 @@
             <form method="GET" action="{{ route('admin.users') }}">
                 <div class="sales-filter-group" style="flex: 1; min-width: 250px;">
                     <label>Search User</label>
-                    <input type="text" name="search" value="{{ $search }}" placeholder="Search by name, email, or phone..." style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: #0f172a; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; outline: none; transition: border-color 0.2s ease; width: 100%;">
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Search by name, username, email, or phone..." style="font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; color: #0f172a; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; outline: none; transition: border-color 0.2s ease; width: 100%;">
                 </div>
                 <div class="sales-filter-group">
                     <label>Role</label>
@@ -130,6 +130,7 @@
                             <tr>
                                 <th>#</th>
                                 <th>User</th>
+                                <th>Username</th>
                                 <th>Email</th>
                                 <th>Phone</th>
                                 <th>Role</th>
@@ -154,6 +155,7 @@
                                         <strong>{{ $user->name }}</strong>
                                     </div>
                                 </td>
+                                <td>{{ $user->username ?? '--' }}</td>
                                 <td>{{ $user->email }}</td>
                                 <td>{{ $user->phone_number ?? 'N/A' }}</td>
                                 <td>

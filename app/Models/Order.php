@@ -8,6 +8,12 @@ class Order extends Model
 {
     protected $primaryKey = 'Order_ID';
 
+    protected $casts = [
+        'shipped_at' => 'datetime',
+        'estimated_delivery_date' => 'date',
+        'payment_confirmed_at' => 'datetime',
+    ];
+
     public function user()
     {
         return $this->belongsTo(User::class, 'User_ID');
@@ -26,5 +32,20 @@ class Order extends Model
     public function address()
     {
         return $this->belongsTo(Address::class, 'Address_ID');
+    }
+
+    public function trackingHistories()
+    {
+        return $this->hasMany(OrderTrackingHistory::class, 'Order_ID');
+    }
+
+    public function paymentConfirmedBy()
+    {
+        return $this->belongsTo(User::class, 'payment_confirmed_by');
+    }
+
+    public function notifications()
+    {
+        return $this->hasMany(UserNotification::class, 'Order_ID');
     }
 }

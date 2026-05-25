@@ -270,6 +270,7 @@
                                 </td>
                                 <td>
                                     @if($sale->payment_status == 'pending') <span class="modern-badge bg-warning-soft">Pending</span>
+                                    @elseif($sale->payment_status == 'payment_received') <span class="modern-badge bg-success-soft">Payment Received</span>
                                     @elseif($sale->payment_status == 'approved') <span class="modern-badge bg-success-soft">Approved</span>
                                     @elseif($sale->payment_status == 'declined') <span class="modern-badge bg-danger-soft">Declined</span>
                                     @elseif($sale->payment_status == 'refunded') <span class="modern-badge bg-secondary-soft">Refunded</span>

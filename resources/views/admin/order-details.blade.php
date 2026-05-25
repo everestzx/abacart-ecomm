@@ -182,8 +182,13 @@
                     <div class="info-value mt-1">
                         @if($order->order_status == 'ordered') <span class="bw-badge warning">Ordered</span>
                         @elseif($order->order_status == 'delivered') <span class="bw-badge success">Delivered</span>
+                        @elseif($order->order_status == 'canceled') <span class="bw-badge danger">Canceled</span>
                         @endif
                     </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Shipping Status</div>
+                    <div class="info-value">{{ ucfirst(str_replace('_', ' ', $order->shipping_status ?? 'pending')) }}</div>
                 </div>
                 <div class="info-item">
                     <div class="info-label">Delivered Date</div>
@@ -333,11 +338,47 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <span style="font-size:13px; color:#64748b; text-transform:uppercase; font-weight:700;">Status</span>
                         @if($order->payment_status == 'pending') <span class="bw-badge warning">Pending</span>
+                        @elseif($order->payment_status == 'payment_received') <span class="bw-badge success">Payment Received</span>
                         @elseif($order->payment_status == 'approved') <span class="bw-badge success">Approved</span>
                         @elseif($order->payment_status == 'declined') <span class="bw-badge danger">Declined</span>
                         @elseif($order->payment_status == 'refunded') <span class="bw-badge secondary">Refunded</span>
                         @endif
                     </div>
+                </div>
+
+                <!-- Tracking Info -->
+                <div class="bw-card mb-0">
+                    <div class="bw-section-title">Tracking Info</div>
+                    <div class="info-item mb-3">
+                        <div class="info-label">Courier</div>
+                        <div class="info-value">{{ $order->courier ?? '--' }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <div class="info-label">Tracking Number</div>
+                        <div class="info-value">{{ $order->tracking_number ?? '--' }}</div>
+                    </div>
+                    <div class="info-item mb-3">
+                        <div class="info-label">Estimated Delivery</div>
+                        <div class="info-value">{{ $order->estimated_delivery_date ? $order->estimated_delivery_date->format('M d Y') : '--' }}</div>
+                    </div>
+                    @if($order->tracking_url)
+                        <a href="{{ $order->tracking_url }}" target="_blank" rel="noopener" class="btn-update-status" style="display:block; text-align:center; line-height:48px; text-decoration:none;">Open Tracking Link</a>
+                    @endif
+                </div>
+
+                <div class="bw-card mb-0">
+                    <div class="bw-section-title">Status History</div>
+                    @forelse($trackingHistories as $history)
+                        <div class="info-item mb-3">
+                            <div class="info-label">{{ $history->created_at->format('M d Y h:i A') }} / {{ ucfirst(str_replace('_', ' ', $history->status)) }}</div>
+                            <div class="info-value">{{ $history->title }}</div>
+                            @if($history->message)
+                                <div style="font-size:12px; color:#64748b; margin-top:6px;">{{ $history->message }}</div>
+                            @endif
+                        </div>
+                    @empty
+                        <p style="font-size:13px; color:#64748b;">No tracking history yet.</p>
+                    @endforelse
                 </div>
 
                 <!-- Update Status -->
@@ -351,8 +392,32 @@
                             <select name="order_status" class="form-select">
                                 <option value="ordered"   {{ $order->order_status == 'ordered'   ? 'selected' : '' }}>Ordered</option>
                                 <option value="delivered" {{ $order->order_status == 'delivered' ? 'selected' : '' }}>Delivered</option>
+                                <option value="canceled" {{ $order->order_status == 'canceled' ? 'selected' : '' }}>Canceled</option>
                             </select>
                             <button type="submit" class="btn-update-status">Save Status</button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Update Tracking -->
+                <div class="bw-card mb-0">
+                    <div class="bw-section-title">Update Tracking</div>
+                    <form action="{{ route('admin.order.update_tracking') }}" method="POST">
+                        @csrf
+                        @method('PUT')
+                        <input type="hidden" name="order_id" value="{{ $order->Order_ID }}" />
+                        <div class="d-flex flex-column gap-3">
+                            <select name="shipping_status" class="form-select">
+                                <option value="pending" {{ ($order->shipping_status ?? 'pending') == 'pending' ? 'selected' : '' }}>Pending</option>
+                                <option value="shipped" {{ $order->shipping_status == 'shipped' ? 'selected' : '' }}>Shipped</option>
+                                <option value="out_for_delivery" {{ $order->shipping_status == 'out_for_delivery' ? 'selected' : '' }}>Out for Delivery</option>
+                                <option value="delivered" {{ $order->shipping_status == 'delivered' ? 'selected' : '' }}>Delivered</option>
+                            </select>
+                            <input type="text" name="courier" class="form-select" value="{{ old('courier', $order->courier) }}" placeholder="Courier">
+                            <input type="text" name="tracking_number" class="form-select" value="{{ old('tracking_number', $order->tracking_number) }}" placeholder="Tracking Number">
+                            <input type="url" name="tracking_url" class="form-select" value="{{ old('tracking_url', $order->tracking_url) }}" placeholder="Tracking URL">
+                            <input type="date" name="estimated_delivery_date" class="form-select" value="{{ old('estimated_delivery_date', optional($order->estimated_delivery_date)->format('Y-m-d')) }}">
+                            <button type="submit" class="btn-update-status">Save Tracking</button>
                         </div>
                     </form>
                 </div>

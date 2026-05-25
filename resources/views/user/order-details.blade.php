@@ -124,6 +124,34 @@
         box-shadow: 0 6px 15px rgba(0,0,0,0.1);
     }
 
+    .tracking-timeline {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+    .tracking-event {
+        border-left: 3px solid #111;
+        padding-left: 16px;
+    }
+    .tracking-event-title {
+        font-size: 13px;
+        font-weight: 800;
+        color: #111;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .tracking-event-meta {
+        font-size: 11px;
+        color: #a0aec0;
+        font-weight: 700;
+        margin: 4px 0;
+    }
+    .tracking-event-message {
+        font-size: 13px;
+        color: #4a5568;
+        margin: 0;
+    }
+
     /* ── Info Cards ── */
     .info-card {
         background: #fff;
@@ -353,7 +381,10 @@
 
                     <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-5">
                         <div class="ac-section-title">Order #{{ $order->Order_ID }}</div>
-                        <a href="{{ route('user.orders') }}" class="btn-back-to-orders">Back to Orders</a>
+                        <div class="d-flex gap-2 flex-wrap">
+                            <a href="{{ route('user.order.invoice', $order->Order_ID) }}" class="btn-back-to-orders">Invoice</a>
+                            <a href="{{ route('user.orders') }}" class="btn-back-to-orders">Back to Orders</a>
+                        </div>
                     </div>
                     
                     <div class="row mb-4">
@@ -410,7 +441,9 @@
                                         <div class="detail-row">
                                             <span class="detail-label">Status</span>
                                             <span class="detail-value">
-                                                @if($order->order_status == 'ordered')
+                                                @if($order->payment_status == 'payment_received' && $order->order_status == 'ordered')
+                                                    <span class="badge-status badge-delivered">Payment Confirmed - Processing Order</span>
+                                                @elseif($order->order_status == 'ordered')
                                                     <span class="badge-status badge-ordered">Placed</span>
                                                 @elseif($order->order_status == 'delivered')
                                                     <span class="badge-status badge-delivered">Delivered</span>
@@ -431,7 +464,11 @@
                                         @endif
                                         <div class="detail-row">
                                             <span class="detail-label">Payment</span>
-                                            <span class="detail-value">{{ ucfirst($order->payment_status) }}</span>
+                                            <span class="detail-value">{{ $order->payment_status == 'payment_received' ? 'Payment Received' : ucfirst($order->payment_status) }}</span>
+                                        </div>
+                                        <div class="detail-row">
+                                            <span class="detail-label">Shipping</span>
+                                            <span class="detail-value">{{ ucfirst(str_replace('_', ' ', $order->shipping_status ?? 'pending')) }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -449,6 +486,57 @@
                         </div>
                     </div>
                     @endif
+
+                    <div class="info-card mb-4">
+                        <div class="info-card-header">
+                            <h6>Tracking Details</h6>
+                        </div>
+                        <div class="info-card-body">
+                            <div class="address-details-list">
+                                <div class="detail-row">
+                                    <span class="detail-label">Courier</span>
+                                    <span class="detail-value">{{ $order->courier ?? 'Not assigned yet' }}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Tracking #</span>
+                                    <span class="detail-value">{{ $order->tracking_number ?? 'Not available yet' }}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Shipped</span>
+                                    <span class="detail-value">{{ $order->shipped_at ? $order->shipped_at->format('M d Y h:i A') : 'Pending' }}</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">ETA</span>
+                                    <span class="detail-value">{{ $order->estimated_delivery_date ? $order->estimated_delivery_date->format('M d Y') : 'Not set' }}</span>
+                                </div>
+                                @if($order->tracking_url)
+                                <div class="detail-row">
+                                    <span class="detail-label">Link</span>
+                                    <span class="detail-value"><a href="{{ $order->tracking_url }}" target="_blank" rel="noopener">Open tracking page</a></span>
+                                </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="info-card mb-4">
+                        <div class="info-card-header">
+                            <h6>Status History</h6>
+                        </div>
+                        <div class="tracking-timeline">
+                            @forelse($trackingHistories as $history)
+                                <div class="tracking-event">
+                                    <div class="tracking-event-title">{{ $history->title }}</div>
+                                    <div class="tracking-event-meta">{{ $history->created_at->format('M d Y h:i A') }} / {{ ucfirst(str_replace('_', ' ', $history->status)) }}</div>
+                                    @if($history->message)
+                                        <p class="tracking-event-message">{{ $history->message }}</p>
+                                    @endif
+                                </div>
+                            @empty
+                                <p class="mb-0 text-muted">No tracking history yet.</p>
+                            @endforelse
+                        </div>
+                    </div>
 
                     <div class="info-card mb-4">
                         <div class="info-card-header">

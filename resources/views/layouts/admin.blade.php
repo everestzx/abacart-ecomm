@@ -111,6 +111,12 @@
                                     </ul>
                                 </li>
                                 <li class="menu-item">
+                                    <a href="{{ route('admin.online_payments') }}" class="">
+                                        <div class="icon"><i class="icon-credit-card"></i></div>
+                                        <div class="text">Online Payments</div>
+                                    </a>
+                                </li>
+                                <li class="menu-item">
                                     <a href="{{ route('admin.coupons') }}" class="">
                                         <div class="icon"><i class="icon-grid"></i></div>
                                         <div class="text">Coupons</div>
@@ -124,12 +130,21 @@
                                     </a>
                                 </li>
 
-                                <li class="menu-item">
-                                    <a href="{{ route('admin.users') }}" class="">
-                                        <div class="icon"><i class="icon-users"></i></div>
-                                        <div class="text">User</div>
-                                    </a>
-                                </li>
+                                @if(Auth::user()->utype == 'ADM')
+                                    <li class="menu-item">
+                                        <a href="{{ route('admin.backups') }}" class="">
+                                            <div class="icon"><i class="icon-database"></i></div>
+                                            <div class="text">Backups</div>
+                                        </a>
+                                    </li>
+
+                                    <li class="menu-item">
+                                        <a href="{{ route('admin.users') }}" class="">
+                                            <div class="icon"><i class="icon-users"></i></div>
+                                            <div class="text">User</div>
+                                        </a>
+                                    </li>
+                                @endif
 
                                 <li class="menu-item">
                                     <form method="POST" action="{{ route('logout') }}" id="logout-form">
@@ -224,7 +239,9 @@
                                                 </span>
                                                 <span class="flex flex-column">
                                                     <span class="body-title mb-2">{{ Auth::user()->name }}</span>
-                                                    <span class="text-tiny text-capitalize">{{ Auth::user()->utype == 'ADM' ? 'Administrator' : 'User' }}</span>
+                                                    <span class="text-tiny text-capitalize">
+                                                        {{ Auth::user()->utype == 'ADM' ? 'Administrator' : 'User' }}
+                                                    </span>
                                                 </span>
                                             </span>
                                         </button>

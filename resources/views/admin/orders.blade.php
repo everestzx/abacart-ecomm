@@ -38,6 +38,7 @@
                                     <th>Payment</th>
                                     <th>Reference #</th>
                                     <th>Status</th>
+                                    <th>Tracking</th>
                                     <th>Order Date</th>
                                     <th>Action</th>
                                 </tr>
@@ -69,6 +70,15 @@
                                                 </select>
                                             </div>
                                         </form>
+                                    </td>
+                                    <td>
+                                        <div style="font-size:12px; line-height:1.5;">
+                                            <strong>{{ ucfirst(str_replace('_', ' ', $order->shipping_status ?? 'pending')) }}</strong><br>
+                                            <span style="color:#64748b;">{{ $order->courier ?? 'No courier' }}</span>
+                                            @if($order->tracking_number)
+                                                <br><span style="color:#64748b;">#{{ $order->tracking_number }}</span>
+                                            @endif
+                                        </div>
                                     </td>
                                     <td>{{ $order->created_at->format('M d Y') }}</td>
                                     <td>

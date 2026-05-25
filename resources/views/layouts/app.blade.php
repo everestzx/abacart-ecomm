@@ -640,6 +640,60 @@
 
   @yield("content")
 
+  @auth
+    @if(Auth::user()->utype != 'ADM')
+      <div id="paymentReceivedToast" class="payment-toast" aria-live="polite">
+        <div class="payment-toast__title">Payment Received</div>
+        <div class="payment-toast__message">Your payment has been received. Please wait while your order is being processed.</div>
+        <a id="paymentReceivedToastLink" href="{{ route('user.orders') }}">View order</a>
+      </div>
+      <style>
+        .payment-toast {
+          position: fixed;
+          right: 24px;
+          bottom: 24px;
+          z-index: 9999;
+          max-width: 360px;
+          background: #111;
+          color: #fff;
+          border-radius: 8px;
+          padding: 18px 20px;
+          box-shadow: 0 18px 45px rgba(0,0,0,0.18);
+          transform: translateY(24px);
+          opacity: 0;
+          pointer-events: none;
+          transition: opacity .25s ease, transform .25s ease;
+          font-family: 'Jost', sans-serif;
+        }
+        .payment-toast.show {
+          opacity: 1;
+          transform: translateY(0);
+          pointer-events: auto;
+        }
+        .payment-toast__title {
+          font-size: 13px;
+          font-weight: 800;
+          text-transform: uppercase;
+          letter-spacing: .12em;
+          margin-bottom: 6px;
+        }
+        .payment-toast__message {
+          font-size: 14px;
+          line-height: 1.45;
+          color: #f8fafc;
+          margin-bottom: 10px;
+        }
+        .payment-toast a {
+          color: #fff;
+          font-size: 12px;
+          font-weight: 800;
+          text-transform: uppercase;
+          text-decoration: underline;
+        }
+      </style>
+    @endif
+  @endauth
+
   <hr class="mt-5 text-secondary" />
   <footer class="footer footer_type_2">
       <div class="footer-bottom">
@@ -734,6 +788,46 @@
               container.addEventListener('mouseenter', clearNotifications);
               container.addEventListener('click', clearNotifications);
           });
+
+          @if(Auth::user()->utype != 'ADM')
+            const paymentToast = document.getElementById('paymentReceivedToast');
+            const paymentToastLink = document.getElementById('paymentReceivedToastLink');
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            async function pollPaymentNotifications() {
+                try {
+                    const response = await fetch('{{ route('user.notifications.payment') }}', {
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    const data = await response.json();
+                    if (!data.notifications || data.notifications.length === 0) {
+                        return;
+                    }
+
+                    const notification = data.notifications[0];
+                    paymentToast.querySelector('.payment-toast__message').textContent = notification.message;
+                    paymentToastLink.href = notification.order_url;
+                    paymentToast.classList.add('show');
+
+                    await fetch('{{ route('user.notifications.payment.read') }}', {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': csrfToken
+                        },
+                        body: JSON.stringify({ ids: data.notifications.map(item => item.id) })
+                    });
+
+                    setTimeout(() => paymentToast.classList.remove('show'), 9000);
+                } catch (error) {
+                    console.warn('Payment notification polling failed.', error);
+                }
+            }
+
+            pollPaymentNotifications();
+            setInterval(pollPaymentNotifications, 5000);
+          @endif
       });
     </script>
   @endauth
