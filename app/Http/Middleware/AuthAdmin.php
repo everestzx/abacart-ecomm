@@ -6,7 +6,6 @@ use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 
 class AuthAdmin
 {
@@ -20,7 +19,10 @@ class AuthAdmin
             if (Auth::user()->utype == 'ADM') {
                 return $next($request);
             } else {
-                Session::flush();
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
                 return redirect()->route('login');
             }
 

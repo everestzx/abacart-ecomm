@@ -665,34 +665,52 @@ class AdminController extends Controller
             ->where('Order_ID', $order_id)
             ->firstOrFail();
 
-        if ($order->payment_status === 'payment_received') {
-            return back()->with('error', 'This payment has already been confirmed.');
-        }
-
         if ($order->payment_status !== 'pending') {
+            if ($order->payment_status === 'payment_received') {
+                UserNotification::firstOrCreate(
+                    [
+                        'User_ID' => $order->User_ID,
+                        'Order_ID' => $order->Order_ID,
+                        'type' => 'payment_received',
+                    ],
+                    [
+                        'title' => 'Payment Received',
+                        'message' => 'Your payment has been received. Please wait while your order is being processed.',
+                    ]
+                );
+
+                return back()->with('success', 'Payment has already been confirmed and the customer notification is ready.');
+            }
+
             return back()->with('error', 'Only pending online payments can be confirmed.');
         }
 
-        $order->payment_status = 'payment_received';
-        $order->payment_confirmed_at = Carbon::now();
-        $order->payment_confirmed_by = \Illuminate\Support\Facades\Auth::user()->User_ID;
-        $order->save();
+        DB::transaction(function () use ($order) {
+            $order->payment_status = 'payment_received';
+            $order->payment_confirmed_at = Carbon::now();
+            $order->payment_confirmed_by = \Illuminate\Support\Facades\Auth::user()->User_ID;
+            $order->save();
 
-        UserNotification::create([
-            'User_ID' => $order->User_ID,
-            'Order_ID' => $order->Order_ID,
-            'type' => 'payment_received',
-            'title' => 'Payment Received',
-            'message' => 'Your payment has been received. Please wait while your order is being processed.',
-        ]);
+            UserNotification::firstOrCreate(
+                [
+                    'User_ID' => $order->User_ID,
+                    'Order_ID' => $order->Order_ID,
+                    'type' => 'payment_received',
+                ],
+                [
+                    'title' => 'Payment Received',
+                    'message' => 'Your payment has been received. Please wait while your order is being processed.',
+                ]
+            );
 
-        OrderTrackingHistory::create([
-            'Order_ID' => $order->Order_ID,
-            'User_ID' => \Illuminate\Support\Facades\Auth::user()->User_ID,
-            'status' => 'payment_received',
-            'title' => 'Payment confirmed',
-            'message' => 'Payment Confirmed - Processing Order.',
-        ]);
+            OrderTrackingHistory::create([
+                'Order_ID' => $order->Order_ID,
+                'User_ID' => \Illuminate\Support\Facades\Auth::user()->User_ID,
+                'status' => 'payment_received',
+                'title' => 'Payment confirmed',
+                'message' => 'Payment Confirmed - Processing Order.',
+            ]);
+        });
 
         return back()->with('success', 'Payment has been confirmed and the customer has been notified.');
     }

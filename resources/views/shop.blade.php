@@ -6,16 +6,19 @@
 <style>
 /* ── Color Palette matching your reference image ── */
 body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: #333; }
-.shop-main { max-width: 1400px; margin: 0 auto; gap: 28px; flex-direction: column; }
+.shop-main { max-width: 1400px; margin: 0 auto; gap: 48px; align-items: flex-start; }
 
 /* ── SIDEBAR CATEGORIES ── */
 .shop-sidebar { 
     background: transparent !important; 
-    width: 100%; 
+    width: 245px;
+    min-width: 245px;
     border: none;
-    padding: 0;
+    padding: 4px 0 0;
     box-shadow: none;
-    align-self: stretch;
+    align-self: flex-start;
+    position: sticky;
+    top: 96px;
 }
 
 .ac-sidebar-all {
@@ -23,12 +26,12 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     align-items: center; 
     gap: 0;
     font-family: 'Playfair Display', serif;
-    font-size: 18px; 
+    font-size: 17px; 
     font-weight: 600; 
-    letter-spacing: 0.05em;
+    letter-spacing: 0.07em;
     color: #2c2420; 
     text-decoration: none; 
-    margin-bottom: 16px;
+    margin-bottom: 22px;
     padding-bottom: 0;
     border: none;
     transition: all 0.3s ease;
@@ -44,57 +47,54 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     list-style: none; 
     padding: 0; 
     margin: 0; 
-    display: flex;
-    gap: 14px;
-    overflow-x: auto;
-    white-space: nowrap;
-    border-bottom: 1px solid #e2d8cf;
-    padding-bottom: 12px;
+    display: block;
+    border: none;
 }
 .ac-sidebar-menu li { 
-    margin-bottom: 0; 
-    flex: 0 0 auto;
+    margin-bottom: 13px; 
 }
 .ac-sidebar-menu a {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 16px;
     font-size: 12px; 
-    font-weight: 600; 
-    letter-spacing: 0.08em;
-    color: #7a6e67; 
+    font-weight: 700; 
+    letter-spacing: 0.075em;
+    color: #756960; 
     text-decoration: none; 
     text-transform: uppercase;
-    padding: 10px 14px;
+    padding: 0;
     background: transparent;
-    border: 1px solid #e2d8cf;
-    border-radius: 4px;
+    border: none;
+    border-radius: 0;
     transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 .ac-sidebar-menu a .chevron-icon {
-    font-size: 10px;
-    opacity: 0;
-    transform: translateX(-5px);
+    font-size: 9px;
+    opacity: 0.9;
+    color: #2c2420;
+    transform: translateX(0);
     transition: all 0.3s ease;
 }
 .ac-sidebar-menu a:hover { 
-    color: #634d3a; 
-    transform: translateY(-1px);
-    background: #fff;
+    color: #2c2420; 
+    transform: translateX(3px);
+    background: transparent;
 }
 .ac-sidebar-menu a:hover .chevron-icon {
     opacity: 1;
-    transform: translateX(0);
+    transform: translateX(2px);
 }
 .ac-sidebar-menu a.active-cat { 
-    color: #634d3a !important; 
+    color: #2c2420 !important; 
     font-weight: 700;
-    border-color: #634d3a;
-    background: #fff;
+    border: none;
+    background: transparent;
 }
 .ac-sidebar-menu a.active-cat .chevron-icon {
     opacity: 1;
-    color: #634d3a;
+    color: #2c2420;
     transform: translateX(0);
 }
 
@@ -166,18 +166,24 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
 .ac-stock-count { font-size: 11px; font-weight: 700; color: #16a34a; letter-spacing: 0.05em; text-transform: uppercase; margin-top: 2px; white-space: nowrap; }
 .shop-filter-bar {
     display: grid;
-    grid-template-columns: minmax(180px, 1.5fr) repeat(4, minmax(120px, 1fr)) auto;
-    gap: 12px;
-    margin-bottom: 28px;
+    grid-template-columns: repeat(4, minmax(130px, 1fr)) auto auto;
+    gap: 10px;
+    margin-top: -18px;
+    margin-bottom: 32px;
     align-items: center;
+    padding: 14px;
+    background: #fff;
+    border: 1px solid #eee6df;
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(44, 36, 32, 0.04);
 }
 .shop-filter-bar input,
 .shop-filter-bar select {
-    height: 44px;
+    height: 42px;
     border: 1px solid #e2d8cf;
     border-radius: 4px;
     padding: 0 12px;
-    background: #fff;
+    background: #FCF9F6;
     color: #2c2420;
     font-size: 12px;
     font-weight: 600;
@@ -185,7 +191,7 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
 }
 .shop-filter-bar button,
 .shop-filter-bar a {
-    height: 44px;
+    height: 42px;
     border-radius: 4px;
     border: 1px solid #634d3a;
     background: #634d3a;
@@ -199,10 +205,30 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
     align-items: center;
     justify-content: center;
     text-decoration: none;
+    white-space: nowrap;
 }
 .shop-filter-bar a { background:#fff; color:#634d3a; }
+.shop-filter-bar button:hover { background: #4f3d2f; }
+.shop-filter-bar a:hover { background: #FCF9F6; }
 
-@media (max-width: 991px) { .shop-main { flex-direction: column; } .shop-sidebar { width: 100%; } .shop-filter-bar { grid-template-columns: 1fr; } }
+@media (max-width: 991px) { 
+    .shop-main { flex-direction: column; gap: 28px; } 
+    .shop-sidebar { position: static; width: 100%; min-width: 0; } 
+    .ac-sidebar-menu {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px 20px;
+    }
+    .ac-sidebar-menu li { margin-bottom: 0; }
+    .shop-filter-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } 
+    .shop-filter-bar button,
+    .shop-filter-bar a { width: 100%; }
+}
+
+@media (max-width: 575px) {
+    .ac-sidebar-menu,
+    .shop-filter-bar { grid-template-columns: 1fr; }
+}
 </style>
 
 <main class="pt-4">
@@ -234,7 +260,6 @@ body { background: #FCF9F6 !important; font-family: 'Inter', sans-serif; color: 
         
         <div class="shop-list flex-grow-1">
             <form class="shop-filter-bar" method="GET" action="{{ route('shop.index') }}">
-                <input type="text" name="q" value="{{ $q }}" placeholder="Search products, SKU, descriptions">
                 <input type="number" name="min_price" value="{{ $min_price }}" placeholder="Min price" min="0">
                 <input type="number" name="max_price" value="{{ $max_price }}" placeholder="Max price" min="0">
                 <select name="order">

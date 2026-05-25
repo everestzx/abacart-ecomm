@@ -1,4 +1,63 @@
 @extends('layouts.admin')
+@push('styles')
+<style>
+    .swal-modal {
+        border-radius: 16px;
+        padding: 32px 28px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+    }
+    .swal-title {
+        font-family: 'Inter', sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        color: #111827;
+        letter-spacing: -0.01em;
+    }
+    .swal-text {
+        font-family: 'Inter', sans-serif;
+        font-size: 14px;
+        color: #64748b;
+        text-align: center;
+        line-height: 1.6;
+    }
+    .swal-footer {
+        text-align: center;
+        margin-top: 22px;
+    }
+    .swal-button {
+        border-radius: 10px;
+        font-family: 'Inter', sans-serif;
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 12px 26px;
+        transition: all 0.2s ease;
+    }
+    .swal-button--cancel {
+        background-color: #fff !important;
+        color: #111827 !important;
+        border: 1px solid #d7dde5 !important;
+        box-shadow: none !important;
+    }
+    .swal-button--cancel:hover {
+        background-color: #f8fafc !important;
+    }
+    .swal-button--confirm {
+        background-color: #111827 !important;
+        color: #fff !important;
+        border: 1px solid #111827 !important;
+        box-shadow: 0 8px 18px rgba(15, 23, 42, 0.14) !important;
+    }
+    .swal-button--confirm:hover {
+        background-color: #2f3a4a !important;
+    }
+    .swal-icon {
+        display: none !important;
+    }
+</style>
+@endpush
+
 @section('content')
 <div class="main-content-inner">
     <div class="main-content-wrap">
@@ -69,7 +128,7 @@
                                     <td>{{ $payment->paymentConfirmedBy->name ?? '--' }}</td>
                                     <td>
                                         @if($payment->payment_status == 'pending')
-                                            <form action="{{ route('admin.online_payments.confirm', $payment->Order_ID) }}" method="POST" onsubmit="return confirm('Confirm this online payment?')">
+                                            <form action="{{ route('admin.online_payments.confirm', $payment->Order_ID) }}" method="POST" class="confirm-payment-form">
                                                 @csrf
                                                 @method('PUT')
                                                 <button type="submit" class="tf-button style-1">Confirm Payment</button>
@@ -97,3 +156,61 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(function () {
+        $('.confirm-payment-form').on('submit', function (e) {
+            e.preventDefault();
+            var form = this;
+
+            swal({
+                title: "Confirm Payment?",
+                text: "This will mark the GreenPay payment as received and notify the customer.",
+                buttons: {
+                    cancel: {
+                        text: "Cancel",
+                        value: null,
+                        visible: true,
+                        className: "swal-button--cancel",
+                        closeModal: true
+                    },
+                    confirm: {
+                        text: "Confirm Payment",
+                        value: true,
+                        visible: true,
+                        className: "swal-button--confirm",
+                        closeModal: true
+                    }
+                }
+            }).then(function (confirmed) {
+                if (confirmed) {
+                    form.submit();
+                }
+            });
+        });
+
+        @if (Session::has('success'))
+            swal({
+                title: "Payment Confirmed",
+                text: @json(Session::get('success')),
+                button: {
+                    text: "Done",
+                    className: "swal-button--confirm"
+                }
+            });
+        @endif
+
+        @if (Session::has('error'))
+            swal({
+                title: "Payment Not Confirmed",
+                text: @json(Session::get('error')),
+                button: {
+                    text: "Close",
+                    className: "swal-button--confirm"
+                }
+            });
+        @endif
+    });
+</script>
+@endpush
