@@ -282,7 +282,7 @@
                 <a href="{{ route('shop.index', ['featured' => 1]) }}">
                     <img src="{{ asset('images/abaca-baskets.png') }}" alt="Abaca Basket" class="ac-cat-card-img">
                 </a>
-                <h5>Abaca Basket</h5>
+                <h5>Abaca Weave Basket</h5>
                 <p>Sustainable home storage solutions.</p>
             </div>
             <div class="ac-cat-card">
@@ -290,7 +290,7 @@
                     <img src="{{ asset('images/abaca-bags.png') }}" alt="Abaca Bags" class="ac-cat-card-img">
                 </a>
                 <h5>Abaca Bags</h5>
-                <p>Artisanal fashion for everyday use.</p>
+                <p>Handwoven backpack made from strong and sustainable abaca material.</p>
             </div>
             <div class="ac-cat-card">
                 <a href="{{ route('shop.index', ['featured' => 1]) }}">
