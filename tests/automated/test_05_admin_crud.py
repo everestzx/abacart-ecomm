@@ -65,7 +65,7 @@ class TestAdminManagement(unittest.TestCase):
         
         # System should redirect back to /login or show error (per AuthAdmin middleware)
         self.assertNotIn("/admin", self.driver.current_url)
-        print("✅ TC-21 PASSED — Security check: Unauthorized user blocked from Admin.")
+        print("TC-21 PASSED — Security check: Unauthorized user blocked from Admin.")
 
     def test_22_create_category(self):
         """TC-22: Verify creating a new category via Admin panel."""
@@ -83,20 +83,22 @@ class TestAdminManagement(unittest.TestCase):
         
         # Check for validation error (since image is missing) or success
         self.assertTrue("required" in self.driver.page_source.lower() or "/admin/categories" in self.driver.current_url)
-        print("✅ TC-22 PASSED — Category creation form validation verified.")
+        print("TC-22 PASSED — Category creation form validation verified.")
 
     def test_23_admin_tables_pagination(self):
         """TC-23: Verify pagination and table rendering in Admin Orders."""
+        self._login_as_admin()
         self.driver.get(f"{BASE_URL}/admin/orders")
         time.sleep(2)
         
         # Check if table exists
         tables = self.driver.find_elements(By.TAG_NAME, "table")
         self.assertTrue(len(tables) > 0)
-        print("✅ TC-23 PASSED — Admin orders table rendered correctly.")
+        print("TC-23 PASSED — Admin orders table rendered correctly.")
 
     def test_24_admin_dashboard_stats(self):
         """TC-24: Verify dashboard summary statistics presence."""
+        self._login_as_admin()
         self.driver.get(f"{BASE_URL}/admin")
         time.sleep(2)
         
@@ -104,7 +106,7 @@ class TestAdminManagement(unittest.TestCase):
         page_source = self.driver.page_source.lower()
         self.assertIn("total orders", page_source)
         self.assertIn("delivered", page_source)
-        print("✅ TC-24 PASSED — Dashboard summary statistics verified.")
+        print("TC-24 PASSED — Dashboard summary statistics verified.")
 
     def test_25_admin_logout_session(self):
         """TC-25: Verify session termination on logout."""
@@ -116,7 +118,7 @@ class TestAdminManagement(unittest.TestCase):
         
         self.driver.get(f"{BASE_URL}/admin")
         self.assertIn("/login", self.driver.current_url)
-        print("✅ TC-25 PASSED — Admin session cleared after logout.")
+        print("TC-25 PASSED — Admin session cleared after logout.")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

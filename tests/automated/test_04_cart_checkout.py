@@ -65,7 +65,7 @@ class TestCartAndCheckout(unittest.TestCase):
         self.driver.get(f"{BASE_URL}/cart")
         self.assertIn("/cart", self.driver.current_url)
         self.assertTrue(len(self.driver.find_elements(By.CSS_SELECTOR, ".cart-table__item")) > 0)
-        print("✅ TC-16 PASSED — Product added to cart successfully.")
+        print("TC-16 PASSED — Product added to cart successfully.")
 
     def test_17_update_quantity(self):
         """TC-17: Verify updating item quantity in the cart."""
@@ -79,7 +79,7 @@ class TestCartAndCheckout(unittest.TestCase):
         
         new_qty = int(self.driver.find_element(By.CSS_SELECTOR, ".qty-control__number").get_attribute("value"))
         self.assertEqual(new_qty, initial_qty + 1)
-        print("✅ TC-17 PASSED — Cart quantity updated.")
+        print("TC-17 PASSED — Cart quantity updated.")
 
     def test_18_remove_item(self):
         """TC-18: Verify removing an item from the cart."""
@@ -91,7 +91,7 @@ class TestCartAndCheckout(unittest.TestCase):
         # Check if cart is empty or item is gone
         src = self.driver.page_source.lower()
         self.assertTrue("empty" in src or len(self.driver.find_elements(By.CSS_SELECTOR, ".cart-table__item")) == 0)
-        print("✅ TC-18 PASSED — Item removed from cart.")
+        print("TC-18 PASSED — Item removed from cart.")
 
     def test_19_apply_coupon(self):
         """TC-19: Verify coupon application logic."""
@@ -107,7 +107,7 @@ class TestCartAndCheckout(unittest.TestCase):
         
         time.sleep(2)
         self.assertIn("Invalid coupon", self.driver.page_source)
-        print("✅ TC-19 PASSED — Invalid coupon handled correctly.")
+        print("TC-19 PASSED — Invalid coupon handled correctly.")
 
     def test_20_checkout_flow(self):
         """TC-20: Verify the full checkout navigation flow."""
@@ -116,7 +116,7 @@ class TestCartAndCheckout(unittest.TestCase):
         checkout_btn.click()
         
         self.assertIn("/checkout", self.driver.current_url)
-        print("✅ TC-20 PASSED — Checkout flow initiated successfully.")
+        print("TC-20 PASSED — Checkout flow initiated successfully.")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
